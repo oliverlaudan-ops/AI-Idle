@@ -4,7 +4,6 @@
  */
 
 import { saveToStorage, loadFromStorage } from '../utils/storage.js';
-import { recalculateProduction } from './production-calculator.js';
 import { initializeDeployment } from '../modules/deployment.js';
 
 // Bump to 0.6: adds deployment.upgrades, deployment.strategies, deployment.portfolio
@@ -36,6 +35,30 @@ function migrateDeployment(dep) {
     return dep;
 }
 
+// Stage restoration off the live state. Current subsystem loaders only assign
+// their own fields; keep their prototypes, but isolate their saved mutable data.
+function stageRestore(gameState, saveData) {
+    const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+    if (!isObject(saveData) || !['resources', 'buildings', 'models', 'research', 'stats'].every(key => isObject(saveData[key]))) {
+        throw new Error('Invalid save: missing core state objects');
+    }
+    const staged = { ...gameState, achievements: structuredClone(gameState.achievements) };
+    for (const key of ['comboSystem', 'trainingQueue', 'bulkPurchase']) {
+        staged[key] = Object.assign(Object.create(Object.getPrototypeOf(gameState[key])), gameState[key]);
+        Object.assign(staged[key], structuredClone(gameState[key].save()));
+    }
+    return staged;
+}
+
+function commitRestore(target, staged) {
+    // Preserve service identities and their references to the live GameState.
+    for (const key of ['comboSystem', 'trainingQueue', 'bulkPurchase']) {
+        Object.assign(target[key], staged[key]);
+        staged[key] = target[key];
+    }
+    Object.assign(target, staged);
+}
+
 /**
  * Save game state.
  * NOTE: `multipliers` is intentionally NOT persisted — it is a derived value
@@ -63,10 +86,10 @@ export function saveGame(gameState) {
         bulkPurchase: gameState.bulkPurchase.save()
     };
 
-    gameState.lastSaveTime = Date.now();
-
     const success = saveToStorage(SAVE_KEY, saveData);
-    if (!success) {
+    if (success) {
+        gameState.lastSaveTime = saveData.timestamp;
+    } else {
         console.error('❌ Failed to save game to localStorage');
     }
 
@@ -88,6 +111,8 @@ export function loadGame(gameState) {
     }
 
     try {
+        const target = gameState;
+        gameState = stageRestore(target, saveData);
         if (saveData.version && saveData.version !== SAVE_VERSION) {
             console.warn(`Loading save from version ${saveData.version}, current version is ${SAVE_VERSION}`);
         }
@@ -155,6 +180,7 @@ export function loadGame(gameState) {
         // GameState.load() invalidates _cachedResearchMultipliers and then
         // calls recalculateProduction() itself, so one clean pass is enough.
 
+        commitRestore(target, gameState);
         return true;
     } catch (e) {
         console.error('❌ Failed to load save:', e);
@@ -190,6 +216,8 @@ export function importSave(gameState, saveString) {
         }).join(''));
 
         const saveData = JSON.parse(jsonString);
+        const target = gameState;
+        gameState = stageRestore(target, saveData);
 
         gameState.resources        = saveData.resources;
         gameState.buildings        = saveData.buildings;
@@ -211,6 +239,7 @@ export function importSave(gameState, saveString) {
         // GameState.import() invalidates _cachedResearchMultipliers and then
         // calls recalculateProduction() itself.
 
+        commitRestore(target, gameState);
         return true;
     } catch (e) {
         console.error('❌ Failed to import save:', e);

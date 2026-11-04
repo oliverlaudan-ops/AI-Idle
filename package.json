@@ -3,6 +3,8 @@
   "version": "0.2.0",
   "type": "module",
   "scripts": {
+    "dev": "vite",
+    "test:ui": "vitest --ui",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"

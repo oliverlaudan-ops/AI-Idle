@@ -575,6 +575,7 @@ export class GameState {
         // Preserve the resource manager instance
         const resourceManager = this.resourceManager;
         const result = loadGame(this);
+        if (!result) return false;
         this.resourceManager = resourceManager;
 
         // After loading, the research multiplier cache is stale (it was built
@@ -598,6 +599,7 @@ export class GameState {
     import(saveString) {
         const resourceManager = this.resourceManager;
         const result = importSave(this, saveString);
+        if (!result) return false;
         this.resourceManager = resourceManager;
 
         // Same as load() — invalidate cache and replay all research effects.
