@@ -60,13 +60,14 @@ export class ReplayBuffer {
      * @param {Float32Array} nextState - Next state
      * @param {boolean} done - Whether episode ended
      */
-    add(state, action, reward, nextState, done) {
+    add(state, action, reward, nextState, done, nextValidActions = []) {
         const experience = {
             state: new Float32Array(state),      // Copy to avoid reference issues
             action,
             reward,
             nextState: new Float32Array(nextState),
-            done
+            done,
+            nextValidActions: [...nextValidActions]
         };
         
         // Circular buffer: overwrite oldest experience when full
@@ -132,7 +133,8 @@ export class ReplayBuffer {
             actions: [],
             rewards: [],
             nextStates: [],
-            dones: []
+            dones: [],
+            nextValidActions: []
         };
         
         for (const index of indices) {
@@ -142,6 +144,7 @@ export class ReplayBuffer {
             batch.rewards.push(exp.reward);
             batch.nextStates.push(exp.nextState);
             batch.dones.push(exp.done ? 1 : 0);
+            batch.nextValidActions.push([...exp.nextValidActions]);
         }
         
         return batch;
@@ -250,7 +253,8 @@ export class ReplayBuffer {
                 action: exp.action,
                 reward: exp.reward,
                 nextState: Array.from(exp.nextState),
-                done: exp.done
+                done: exp.done,
+                nextValidActions: exp.nextValidActions
             }))
         };
         
@@ -273,7 +277,8 @@ export class ReplayBuffer {
             action: exp.action,
             reward: exp.reward,
             nextState: new Float32Array(exp.nextState),
-            done: exp.done
+            done: exp.done,
+            nextValidActions: [...(exp.nextValidActions ?? [])]
         }));
     }
 }
@@ -301,8 +306,8 @@ export class PrioritizedReplayBuffer extends ReplayBuffer {
      * @param {Float32Array} nextState - Next state
      * @param {boolean} done - Whether episode ended
      */
-    add(state, action, reward, nextState, done) {
-        super.add(state, action, reward, nextState, done);
+    add(state, action, reward, nextState, done, nextValidActions = []) {
+        super.add(state, action, reward, nextState, done, nextValidActions);
         
         // New experiences get max priority
         const index = (this.position - 1 + this.capacity) % this.capacity;

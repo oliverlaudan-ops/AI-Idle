@@ -48,6 +48,13 @@ const DEFAULT_CONFIG = {
     gradientClipValue: 1.0,          // Clip gradients to prevent exploding
 };
 
+// A missing/empty mask has no available future value (e.g. legacy replay data).
+export function calculateDqnTarget(reward, done, gamma, nextQs, nextValidActions) {
+    if (done || !nextValidActions?.length) return reward;
+    const maxNextQ = Math.max(...nextValidActions.map(id => nextQs[id]));
+    return reward + gamma * maxNextQ;
+}
+
 export class DQNAgent {
     /**
      * Create a DQN agent
@@ -180,8 +187,8 @@ export class DQNAgent {
      * @param {Float32Array} nextState - Next state
      * @param {boolean} done - Whether episode ended (e.g., deployment)
      */
-    remember(state, action, reward, nextState, done) {
-        this.replayBuffer.add(state, action, reward, nextState, done);
+    remember(state, action, reward, nextState, done, nextValidActions) {
+        this.replayBuffer.add(state, action, reward, nextState, done, nextValidActions);
         this.stepCount++;
         
         // Log deployment actions
@@ -249,9 +256,9 @@ export class DQNAgent {
             const targetQsData = currentQsData.map((qValues, i) => {
                 const newQValues = [...qValues];
                 
-                // DQN update rule: Q(s,a) ← r + γ * max(Q(s',a')) * (1 - done)
-                const maxNextQ = Math.max(...nextQsData[i]);
-                const target = rewards[i] + this.config.gamma * maxNextQ * (1 - dones[i]);
+                const target = calculateDqnTarget(
+                    rewards[i], dones[i], this.config.gamma, nextQsData[i], batch.nextValidActions[i]
+                );
                 
                 // Update only the Q-value for the action that was taken
                 newQValues[actions[i]] = target;
