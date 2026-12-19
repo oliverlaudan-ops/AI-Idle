@@ -7,6 +7,9 @@
  * DEPLOYMENT-FOCUSED: Bot needs to know when it can deploy!
  */
 
+// Stored policies must use the same feature meanings as their training run.
+export const STATE_SCHEMA_VERSION = 2;
+
 /**
  * Maximum values for normalization (empirically determined)
  */
@@ -25,27 +28,27 @@ const MAX_VALUES = {
  * Critical research items to track as binary features
  */
 const CRITICAL_RESEARCH = [
-    'sgd',
+    'momentum',
     'adam',
     'relu',
-    'batchNorm',
+    'batchnorm',
     'dropout',
-    'attention',
-    'transferLearning',
-    'dataAugmentation'
+    'transformer',
+    'transfer_learning',
+    'data_augmentation'
 ];
 
 /**
  * Building IDs to track
  */
 const BUILDINGS = [
-    'dataCenter',
-    'computeCluster',
-    'gpuFarm',
-    'researchLab',
-    'dataWarehouse',
-    'tensorCore',
-    'quantumProcessor'
+    'datacollector',
+    'cpucore',
+    'gpucluster',
+    'storageserver',
+    'datapipeline',
+    'tpuarray',
+    'quantumprocessor'
 ];
 
 /**
@@ -123,9 +126,10 @@ export function encodeState(gameState) {
     if (gameState.currentTraining) {
         const modelId = gameState.currentTraining;
         const modelOrder = [
-            'linearRegression', 'logisticRegression', 'neuralNetwork',
-            'deepNeuralNetwork', 'cnn', 'rnn', 'lstm', 'gru',
-            'transformer', 'gpt'
+            'digitrecognition', 'imageclassification', 'objectdetection',
+            'nlpmodel', 'rlagent', 'llm', 'multimodal', 'speech_recognition',
+            'vae', 'gan', 'stable_diffusion', 'semantic_segmentation',
+            'sentiment_analysis', 'ner', 'code_generation'
         ];
         const index = modelOrder.indexOf(modelId);
         modelTier = index >= 0 ? (index / (modelOrder.length - 1)) : 0;

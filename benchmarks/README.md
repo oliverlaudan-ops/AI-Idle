@@ -115,3 +115,23 @@ training configuration and DQN targets were unchanged.
 
 The mask prevents impossible resource actions and improves early progress.
 It does not establish that the learned policy beats random selection.
+
+### A/B: state encoder IDs
+
+Compared on the same five seeds against `b1f5577`, keeping the affordability
+mask, rewards and training settings fixed. Seven building counters, five
+research flags and the active-model ordering now reference current game IDs.
+The input still has 27 features, but their semantics changed: existing
+AI Lab weights are retained under the old storage key and are not loaded
+by the new encoder. Regular game saves are unaffected.
+
+- Frozen trained DQN: four runs started the first model at the same times as
+  before (54–60 s), one still recorded zero Accuracy. The four progressing
+  runs improved from 9,280–10,083 to 9,889–10,874 lifetime Accuracy. Both
+  versions had zero deployments and zero tokens in all five runs.
+- Online DQN with exploration: first deployment in all five runs; four
+  timings were unchanged and one shifted from 4,368 s to 4,404 s.
+  Tokens/hour stayed at 0.5 for each run. The random control was unchanged.
+
+The correction makes the features describe the actual game state. Under
+this budget it did not demonstrate a deployment or token advantage.
