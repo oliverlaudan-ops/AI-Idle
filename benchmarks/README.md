@@ -57,3 +57,39 @@ Times are seconds to first deployment; a dash means none within 7,200 s.
 The online and random runs each earned 0.5 tokens per simulated hour in every run, despite differing deployment counts. Both frozen variants earned zero tokens, recorded zero deployments and ended with zero lifetime Accuracy across all five runs. Each online run recorded 52 training updates.
 
 This does not demonstrate a useful greedy policy after this training budget. It does not show that longer training cannot work. The next diagnostic is to inspect action choices and rewards in the opening minutes, in particular whether the policy starts Data and Compute production and saves enough to start the first model. A deployment by itself is not necessarily a token payout.
+
+### Opening trace
+
+Add `--opening` to print the first 300 simulated seconds (150 decisions) of
+each evaluation policy, plus a scripted reference opening. The JSON Lines
+include balances, production rates, encoded inputs, actions offered by the
+environment, DQN scores (Q-values), action success and actual reward. The
+`valid` field means “offered by the current action mask”, not “affordable”.
+
+```sh
+node benchmarks/dqn-learning.mjs "$tf_dir" --opening > opening.jsonl
+```
+
+Measured on Node 24 / TensorFlow.js CPU with game state from main at 1fae3eb:
+
+- All five trained policies chose **Train Digit Recognition** on all 150
+  decisions. All 750 attempts failed. Starting resources stayed at 10 Data
+  and 0 Compute. The action remained offered even though it cost 40 Data
+  and 0.4 Compute. Its initial Q-value was 0.212–0.613, above the affordable
+  Data Collector's 0.067–0.125 in every pair.
+- The five random policies bought both starter buildings and began their
+  first successful training at 62–150 s, despite 99–108 failed attempts per
+  opening. In the scripted reference, the successful starter actions were
+  Data Collector at 0 s (+0.158 reward), CPU Core at 26 s (+0.300), and
+  Digit Recognition at 66 s (+21.269). A rejected action returned -0.1.
+  The reference also retries actions before they become affordable because
+  it intentionally uses the existing mask.
+- Source inspection found two additional hypotheses: the building slots
+  in the encoder use legacy IDs (e.g. dataCenter rather than datacollector),
+  and the DQN target maximizes over all next actions rather than applying a
+  next-state action mask. The observed trace does not establish how much
+  either issue, or the reward magnitude difference, caused the ranking.
+
+First isolate affordability in an A/B run with the same seeds and evaluation
+budget. Then test encoder and reward changes separately so their effects
+are distinguishable. This trace mode does not modify the agent or game.
