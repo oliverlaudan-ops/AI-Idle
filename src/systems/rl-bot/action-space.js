@@ -422,8 +422,7 @@ export function getActionId(type, target) {
 /**
  * Check if action is valid given current game state
  * 
- * RELAXED VALIDATION: We allow actions even if they might fail.
- * The bot will learn from negative rewards which actions work.
+ * Resource actions must be affordable in the current state.
  * 
  * @param {object} gameState - Current game state
  * @param {number} actionId - Action to validate
@@ -437,13 +436,11 @@ export function isActionValid(gameState, actionId) {
         return true;
     }
     
-    // Building purchase - check if unlocked (we let the bot try even if can't afford)
+    // Building purchase: the bulk path falls back to one if necessary.
     if (action.type === ActionType.BUILD) {
         const building = gameState.buildings?.[action.target];
-        if (!building) return false;
-        
-        // Only check if unlocked - bot will learn from failed purchase attempts
-        return building.unlocked === true;
+        return building?.unlocked === true
+            && gameState.canAfford(gameState.bulkPurchase.calculateTotalCost(action.target, 1));
     }
     
     // Model training - check if unlocked and not currently training
@@ -452,10 +449,7 @@ export function isActionValid(gameState, actionId) {
         if (gameState.currentTraining) return false;
         
         const model = gameState.models?.[action.target];
-        if (!model) return false;
-        
-        // Only check if unlocked - bot will learn from failed training attempts
-        return model.unlocked === true;
+        return model?.unlocked === true && gameState.canAfford(model.requirements);
     }
     
     // Research - check if unlocked and not already researched
@@ -464,7 +458,8 @@ export function isActionValid(gameState, actionId) {
         if (!research) return false;
         
         // Must be unlocked and not already researched
-        return research.unlocked === true && research.researched !== true;
+        return research.unlocked === true && research.researched !== true
+            && gameState.canAfford(research.cost);
     }
     
     // Deployment - THE ULTIMATE ACTION!
