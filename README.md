@@ -96,6 +96,8 @@ Weitere Categories:
 
 Der **Reinforcement Learning Bot** im AI Lab lernt selbstständig zu spielen. Die aktive DQN-Implementierung liegt in [`src/systems/rl-bot/`](src/systems/rl-bot/). [`src/ai/rl-agent.js`](src/ai/rl-agent.js) ist ein separater Platzhalter, nicht der Bot im AI Lab.
 
+Der [AI-Lab-Benchmark](benchmarks/README.md) vergleicht den Bot mit einer einfachen Kauf- und Trainingsstrategie.
+
 **Features:**
 - **DQN (Deep Q-Network)** mit TensorFlow.js
 - Epsilon (ε) startet bei 1.0 und decayt über Episodes
