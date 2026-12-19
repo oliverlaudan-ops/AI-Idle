@@ -134,9 +134,9 @@ export {
  *   const validActions = env.getValidActions();
  *   const action = agent.selectAction(state, validActions);
  *   
- *   const { state: nextState, reward, done, info } = await env.step(action);
+ *   const { state: nextState, reward, done, nextValidActions, info } = await env.step(action);
  *   
- *   agent.remember(state, action, reward, nextState, done);
+ *   agent.remember(state, action, reward, nextState, done, nextValidActions);
  *   await agent.train();
  *   
  *   if (done) {

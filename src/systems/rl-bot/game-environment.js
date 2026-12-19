@@ -6,7 +6,7 @@
  * 
  * Standard RL interface:
  * - observe() -> state
- * - step(action) -> {state, reward, done, info}
+ * - step(action) -> {state, reward, done, nextValidActions, info}
  * - reset() -> state
  */
 
@@ -91,7 +91,7 @@ export class GameEnvironment {
     /**
      * Execute an action and return result
      * @param {number} actionId - Action to execute
-     * @returns {object} {state, reward, done, info}
+     * @returns {object} {state, reward, done, nextValidActions, info}
      */
     async step(actionId) {
         // Store previous state
@@ -132,12 +132,13 @@ export class GameEnvironment {
         this.episodeReward += reward;
         
         // Additional info for logging/debugging
+        const nextValidActions = done ? [] : this.getValidActions();
         const info = {
             action: getAction(actionId).name,
             success: actionResult.success,
             deployed: actionResult.deployed,
             tokensEarned: actionResult.tokensEarned || 0,
-            validActions: this.getValidActions().length,
+            validActions: nextValidActions.length,
             deploymentReadiness: getDeploymentReadiness(this.gameState),
             episodeSteps: this.episodeSteps,
             message: actionResult.message,
@@ -148,6 +149,7 @@ export class GameEnvironment {
             state: newState,
             reward,
             done,
+            nextValidActions,
             info
         };
     }

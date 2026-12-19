@@ -135,3 +135,21 @@ by the new encoder. Regular game saves are unaffected.
 
 The correction makes the features describe the actual game state. Under
 this budget it did not demonstrate a deployment or token advantage.
+
+### A/B: available actions in the DQN target
+
+Compared against `f6f13ce` using the same five seeds and two-hour
+windows. The only learning change was to maximize the bootstrap term over
+the actions available in the recorded next state. Terminal transitions
+still use only the immediate reward. The encoder, rewards, and action
+selection mask were unchanged.
+
+- Frozen trained DQN: zero deployments and zero tokens in both variants
+  across all five runs. Four progressing runs ended at 9,970–10,795
+  Accuracy with the change, versus 9,889–10,874 before; one stayed at zero.
+- Online DQN with exploration: all five first-deployment times and
+  0.5 tokens/hour in each run were unchanged. The random and untrained
+  controls were unchanged.
+
+This fixes the training target's treatment of unavailable actions, but
+does not demonstrate a learned advantage over random within this budget.

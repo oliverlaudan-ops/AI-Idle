@@ -245,7 +245,7 @@ export class BotController {
         }
         
         // Execute action in environment
-        const { state: nextState, reward, done, info } = await this.environment.step(actionId);
+        const { state: nextState, reward, done, nextValidActions, info } = await this.environment.step(actionId);
         
         // Track action results
         if (info.success) {
@@ -262,7 +262,7 @@ export class BotController {
         }
         
         // Store experience
-        this.agent.remember(state, actionId, reward, nextState, done);
+        this.agent.remember(state, actionId, reward, nextState, done, nextValidActions);
         
         // Train agent (only every N steps for performance!)
         if (this.totalSteps % this.config.trainInterval === 0) {
