@@ -3,6 +3,7 @@
 import { GameState } from './modules/game-state.js';
 import { initializeUI } from './ui/ui-init.js';
 import { renderAll, showToast } from './ui/ui-render.js';
+import { stopTrainingAnimations } from './ui/ui-render-training.js';
 import { TutorialSystem } from './ui/tutorial.js';
 import { TrainingQueueUI } from './ui/training-queue-ui.js';
 import { BulkPurchaseUI } from './ui/bulk-purchase-ui.js';
@@ -42,6 +43,8 @@ window.deploymentUI = null; // Deployment UI
 // Game loop state
 let gameLoopInterval = null;
 let renderLoopInterval = null;
+let lastTick = null;
+let pausedAt = null;
 let lastSave = Date.now();
 let performanceWarningCount = 0;
 
@@ -237,13 +240,17 @@ function loadTensorFlow() {
 
 // Start optimized game loops using setInterval instead of RAF
 function startGameLoops() {
+    lastTick = performance.now();
     // Game update loop (10Hz - every 100ms)
     gameLoopInterval = setInterval(() => {
+        if (pausedAt !== null) return;
         const startTime = performance.now();
+        const elapsedMs = Math.min(startTime - lastTick, LOOP_CONSTANTS.MAX_OFFLINE_TIME);
+        lastTick = startTime;
         
         try {
             // Update game state
-            window.game.update(LOOP_CONSTANTS.TICK_INTERVAL / 1000);
+            window.game.update(elapsedMs / 1000);
             
             // Check achievements
             const newAchievements = window.game.popNewlyUnlockedAchievements();
@@ -280,20 +287,22 @@ function startGameLoops() {
     
     // Render loop (10Hz - every 100ms, matches game loop for now)
     renderLoopInterval = setInterval(() => {
+        if (document.hidden) return;
+        const activeTab = document.querySelector('.tab-content.active')?.id;
         try {
             // Wrap each render call individually to prevent one failure from blocking others
-            safeExecute(() => renderAll(window.game), 'renderAll', { log: true, notify: false });
+            safeExecute(() => renderAll(window.game, activeTab), 'renderAll', { log: true, notify: false });
             
-            if (window.queueUI) {
+            if (activeTab === 'tab-training' && window.queueUI) {
                 safeExecute(() => window.queueUI.update(), 'queueUI.update', { log: true, notify: false });
             }
-            if (window.bulkPurchaseUI) {
+            if (activeTab === 'tab-infrastructure' && window.bulkPurchaseUI) {
                 safeExecute(() => window.bulkPurchaseUI.update(), 'bulkPurchaseUI.update', { log: true, notify: false });
             }
-            if (window.deploymentUI) {
+            if (activeTab === 'tab-deployment' && window.deploymentUI) {
                 safeExecute(() => window.deploymentUI.update(), 'deploymentUI.update', { log: true, notify: false });
             }
-            if (window.rlBotUI) {
+            if (activeTab === 'tab-ai-lab' && window.rlBotUI) {
                 safeExecute(() => window.rlBotUI.update(), 'rlBotUI.update', { log: true, notify: false });
             }
             
@@ -460,18 +469,21 @@ function formatNumber(num) {
 }
 
 // Handle page visibility
-let wasHidden = false;
-let hiddenTime = 0;
 
 document.addEventListener('visibilitychange', () => {
+    if (!window.game || lastTick === null) return;
     if (document.hidden) {
-        if (window.game && window.game.settings.get('gameplay', 'pauseOnBlur')) {
-            wasHidden = true;
-            hiddenTime = Date.now();
+        stopTrainingAnimations();
+        if (window.game.settings.get('gameplay', 'pauseOnBlur')) {
+            pausedAt = Date.now();
         }
         saveGame();
-    } else if (wasHidden) {
-        const offlineTime = Date.now() - hiddenTime;
+    } else if (pausedAt !== null) {
+        const offlineTime = Date.now() - pausedAt;
+        pausedAt = null;
+        lastTick = performance.now();
+        // Offline processing accounts for this interval separately.
+        window.game.stats.lastPlaytimeUpdate = Date.now();
         if (offlineTime > LOOP_CONSTANTS.MIN_OFFLINE_TIME) {
             const beforeData = window.game.resources.data.amount;
             const beforeAccuracy = window.game.resources.accuracy.amount;
@@ -486,20 +498,14 @@ document.addEventListener('visibilitychange', () => {
             
             if (gains.length > 0) showToast(`Gained while away: ${gains.join(', ')}`, 'success');
             
-            renderAll(window.game);
-            if (window.queueUI) window.queueUI.update();
-            if (window.bulkPurchaseUI) window.bulkPurchaseUI.update();
-            if (window.deploymentUI) window.deploymentUI.update();
-            if (window.rlBotUI) window.rlBotUI.update();
         }
-        wasHidden = false;
     }
 });
 
 // Save before closing
 window.addEventListener('beforeunload', () => {
     try {
-        saveGame();
+        if (pausedAt === null) saveGame();
         // Clean up intervals
         if (gameLoopInterval) clearInterval(gameLoopInterval);
         if (renderLoopInterval) clearInterval(renderLoopInterval);
