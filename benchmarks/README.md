@@ -93,3 +93,25 @@ Measured on Node 24 / TensorFlow.js CPU with game state from main at 1fae3eb:
 First isolate affordability in an A/B run with the same seeds and evaluation
 budget. Then test encoder and reward changes separately so their effects
 are distinguishable. This trace mode does not modify the agent or game.
+
+### A/B: affordability mask
+
+Run the command above on the legacy commit `2a149ba` and on the version
+with the affordability mask. Both reruns used the same five seeds, the
+same evaluation budget and TensorFlow.js CPU backend. Rewards, encoder,
+training configuration and DQN targets were unchanged.
+
+- Frozen trained DQN: 750 failed opening attempts before, zero after
+  (five runs × 150 decisions). All five bought a Data Collector after
+  the change, and four bought a CPU Core and started Digit Recognition
+  after 54–60 s. Four ended the two-hour window at 9,280–10,083 lifetime
+  Accuracy; the fifth finished at zero. Neither mask produced a
+  deployment or tokens for the frozen trained policy.
+- Random: zero failed opening attempts with the new mask (520 before).
+  First deployment improved from 4,764–5,712 s to 4,382–4,498 s.
+- Online DQN with exploration: first deployment improved from
+  4,770–5,978 s to 4,368–4,656 s. Both online DQN and random still earned
+  0.5 tokens per hour in every run under both masks.
+
+The mask prevents impossible resource actions and improves early progress.
+It does not establish that the learned policy beats random selection.
