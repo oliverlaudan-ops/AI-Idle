@@ -11,7 +11,7 @@
 
 import { ReplayBuffer } from './replay-buffer.js';
 import { getActionSpaceSize, isDeploymentAction } from './action-space.js';
-import { getStateDimensions } from './state-encoder.js';
+import { getStateDimensions, STATE_SCHEMA_VERSION } from './state-encoder.js';
 import { saveToStorage, loadFromStorage } from '../../utils/storage.js';
 import { logMemoryStatus, checkMemoryThreshold, forceTensorCleanup } from './tf-memory-monitor.js';
 
@@ -385,8 +385,9 @@ export class DQNAgent {
      * @param {string} name - Model name
      */
     async saveModel(name = 'ai-idle-dqn') {
+        const storageName = `${name}-state-v${STATE_SCHEMA_VERSION}`;
         // Save neural network weights to IndexedDB
-        await this.model.save(`indexeddb://${name}`);
+        await this.model.save(`indexeddb://${storageName}`);
         
         // Save metadata to localStorage (small, fast)
         const metadata = {
@@ -400,7 +401,7 @@ export class DQNAgent {
             timestamp: Date.now()
         };
         
-        saveToStorage(`${name}-metadata`, metadata);
+        saveToStorage(`${storageName}-metadata`, metadata);
         
         console.log(`💾 Model saved as ${name} (with metadata)`);
     }
@@ -410,9 +411,10 @@ export class DQNAgent {
      * @param {string} name - Model name
      */
     async loadModel(name = 'ai-idle-dqn') {
+        const storageName = `${name}-state-v${STATE_SCHEMA_VERSION}`;
         try {
             // Load neural network weights from IndexedDB
-            this.model = await tf.loadLayersModel(`indexeddb://${name}`);
+            this.model = await tf.loadLayersModel(`indexeddb://${storageName}`);
             
             // IMPORTANT: Recompile the model after loading!
             this._compileModel(this.model);
@@ -420,7 +422,7 @@ export class DQNAgent {
             this._updateTargetModel();
             
             // Load metadata from localStorage
-            const metadata = loadFromStorage(`${name}-metadata`, null);
+            const metadata = loadFromStorage(`${storageName}-metadata`, null);
             if (metadata) {
                 
                 // Restore training state
