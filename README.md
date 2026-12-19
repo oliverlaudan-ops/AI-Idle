@@ -6,7 +6,9 @@ Trainiere neuronale Netzwerke, optimiere Algorithmen und skaliere deine KI-Infra
 
 [![Tests](https://github.com/oliverlaudan-ops/AI-Idle/actions/workflows/test.yml/badge.svg)](https://github.com/oliverlaudan-ops/AI-Idle/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-0.7.1-blue.svg)](https://github.com/oliverlaudan-ops/AI-Idle)
+[![GitHub Release](https://img.shields.io/github/v/release/oliverlaudan-ops/AI-Idle)](https://github.com/oliverlaudan-ops/AI-Idle/releases/latest)
+
+Das letzte veröffentlichte Release ist [v1.0.0](https://github.com/oliverlaudan-ops/AI-Idle/releases/tag/v1.0.0). Diese README beschreibt den aktuellen Stand auf `main`, der Änderungen nach dem Release enthalten kann. Die npm-Paketversion ist davon getrennt und dient nicht als Referenz für das GitHub-Release.
 
 ## 🎮 Features
 
@@ -28,10 +30,10 @@ Trainiere neuronale Netzwerke, optimiere Algorithmen und skaliere deine KI-Infra
 
 ### 🤖 Reinforcement Learning Bot (v0.7.0) ✅
 - **DQN Agent**: Deep Q-Network trainiert mit TensorFlow.js
-- **Auto-Pilot Mode**: Bot übernimmt und spielt optimal
+- **Auto-Pilot Mode**: Bot übernimmt Spielaktionen mit seiner gelernten Strategie
 - **Live Training**: Zusehen wie der Bot durch Trial & Error lernt
 - **Performance Metrics**: Rewards, Loss, Success Rate visualisiert
-- **Deployment Strategy**: Bot lernt optimale Deployment-Strategien
+- **Deployment Strategy**: Der Bot lernt auch Entscheidungen rund um Deployments
 - **Accuracy-Based Rewards**: Training Rewards skaliert mit Model Accuracy
 - **Cost-Based Scaling**: Building/Training Rewards basieren auf Kosten
 
@@ -92,7 +94,7 @@ Weitere Categories:
 
 ### AI Lab & RL Bot
 
-Der **Reinforcement Learning Bot** im AI Lab lernt selbstständig zu spielen!
+Der **Reinforcement Learning Bot** im AI Lab lernt selbstständig zu spielen. Die aktive DQN-Implementierung liegt in [`src/systems/rl-bot/`](src/systems/rl-bot/). [`src/ai/rl-agent.js`](src/ai/rl-agent.js) ist ein separater Platzhalter, nicht der Bot im AI Lab.
 
 **Features:**
 - **DQN (Deep Q-Network)** mit TensorFlow.js
@@ -195,7 +197,7 @@ npm run dev
 ```
 
 ### Spielen (ohne Installation)
-**Live Demo**: [https://ai-idle.future-pulse.tech](https://ai-idle.future-pulse.tech)
+**Live Demo**: [https://ai-idle.future-pulse.de](https://ai-idle.future-pulse.de)
 
 ### Testing
 
@@ -294,6 +296,6 @@ MIT License - siehe [LICENSE](LICENSE) für Details
 
 Oliver Laudan - oliver.laudan@gmail.com
 
-**Live Demo**: [https://ai-idle.future-pulse.tech](https://ai-idle.future-pulse.tech)
+**Live Demo**: [https://ai-idle.future-pulse.de](https://ai-idle.future-pulse.de)
 
 **Made with ❤️ and ☕ in Munich, Germany**
