@@ -4,13 +4,13 @@ import { initializeTabs } from './ui-tabs.js';
 import { showToast } from './ui-render.js';
 import { ComboUI } from './combo-ui.js';
 import { DeploymentUI } from './deployment-ui.js';
-import { safeSetItem, safeRemoveItem } from '../utils/storage.js';
+import { safeRemoveItem } from '../utils/storage.js';
 import { wrapClickHandler, safeExecute } from '../utils/error-boundary.js';
 
 let comboUI = null;
 let deploymentUI = null;
 
-export function initializeUI(game) {
+export function initializeUI(game, onSave) {
     // Initialize tabs
     initializeTabs();
     
@@ -62,11 +62,7 @@ export function initializeUI(game) {
     updateComboTimer();
     
     // Save button
-    wrapClickHandler(document.getElementById('btn-save'), () => {
-        const saveData = game.save();
-        safeSetItem('ai-idle-save', saveData);
-        showToast('Game saved successfully!', 'success');
-    }, 'save-game', { log: true, notify: true });
+    wrapClickHandler(document.getElementById('btn-save'), () => onSave(), 'save-game', { log: true, notify: true });
     
     // Export button - show modal with save string
     wrapClickHandler(document.getElementById('btn-export'), () => {

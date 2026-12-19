@@ -23,7 +23,16 @@ jobs:
         node-version: ${{ matrix.node_version }}
     
     - name: Install dependencies
-      run: npm install
+      run: npm ci
     
     - name: Run tests
       run: npm test
+
+    - name: Build production assets
+      run: npm run build
+
+    - name: Install Chromium
+      run: npx playwright install --with-deps chromium
+
+    - name: Run browser smoke tests
+      run: npm run test:e2e

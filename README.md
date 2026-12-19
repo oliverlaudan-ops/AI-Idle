@@ -209,6 +209,14 @@ npm test
 npm run test:ui
 ```
 
+Browser-Smoke-Tests mit Chromium (gegen den Produktions-Build):
+
+```bash
+npx playwright install chromium
+npm run build
+npm run test:e2e
+```
+
 ## 🧪 Testing
 
 Das Projekt verwendet **Vitest** für Unit- und Integration-Tests.
