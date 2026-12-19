@@ -8,6 +8,11 @@ import { showToast } from './ui-render-notifications.js';
 // Training animations instance
 let trainingAnimations = null;
 
+export function stopTrainingAnimations() {
+    trainingAnimations?.stopTraining();
+    trainingAnimations = null;
+}
+
 // Enhanced: Render Training Status with Canvas Animations
 export function renderTrainingStatus(gameState) {
     const noTrainingMsg = document.getElementById('no-training-msg');
@@ -28,10 +33,7 @@ export function renderTrainingStatus(gameState) {
         stopButton.style.display = 'none';
         
         // Stop animations
-        if (trainingAnimations) {
-            trainingAnimations.stopTraining();
-            trainingAnimations = null;
-        }
+        stopTrainingAnimations();
         return;
     }
     

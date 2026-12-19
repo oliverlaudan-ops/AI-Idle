@@ -5,7 +5,7 @@
 import { renderStatsBar } from './ui-render-stats.js';
 import { renderBuildings } from './ui-render-buildings.js';
 import { renderModels } from './ui-render-models.js';
-import { renderTrainingStatus } from './ui-render-training.js';
+import { renderTrainingStatus, stopTrainingAnimations } from './ui-render-training.js';
 import { renderResearch } from './ui-render-research.js';
 import { renderAchievements } from './ui-render-achievements.js';
 import { renderStatistics } from './ui-render-statistics.js';
@@ -28,14 +28,20 @@ export {
     formatTime
 };
 
-// Main render function that updates all UI elements
-// Each render is wrapped individually to prevent one failure from blocking others
-export function renderAll(gameState) {
+const panelRenderers = {
+    'tab-infrastructure': [['renderBuildings', renderBuildings]],
+    'tab-training': [['renderModels', renderModels], ['renderTrainingStatus', renderTrainingStatus]],
+    'tab-research': [['renderResearch', renderResearch]],
+    'tab-achievements': [['renderAchievements', renderAchievements]],
+    'tab-statistics': [['renderStatistics', renderStatistics]]
+};
+
+// Without a tab, populate every panel (e.g. at startup).
+export function renderAll(gameState, activeTab) {
+    if (activeTab && activeTab !== 'tab-training') stopTrainingAnimations();
+    const renderers = activeTab ? panelRenderers[activeTab] ?? [] : Object.values(panelRenderers).flat();
     safeExecute(() => renderStatsBar(gameState), 'renderStatsBar', { log: true, notify: false });
-    safeExecute(() => renderBuildings(gameState), 'renderBuildings', { log: true, notify: false });
-    safeExecute(() => renderModels(gameState), 'renderModels', { log: true, notify: false });
-    safeExecute(() => renderTrainingStatus(gameState), 'renderTrainingStatus', { log: true, notify: false });
-    safeExecute(() => renderResearch(gameState), 'renderResearch', { log: true, notify: false });
-    safeExecute(() => renderAchievements(gameState), 'renderAchievements', { log: true, notify: false });
-    safeExecute(() => renderStatistics(gameState), 'renderStatistics', { log: true, notify: false });
+    for (const [name, render] of renderers) {
+        safeExecute(() => render(gameState), name, { log: true, notify: false });
+    }
 }
