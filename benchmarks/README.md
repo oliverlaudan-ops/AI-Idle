@@ -153,3 +153,45 @@ selection mask were unchanged.
 
 This fixes the training target's treatment of unavailable actions, but
 does not demonstrate a learned advantage over random within this budget.
+
+## Short-horizon task: start the first model
+
+This opt-in experiment reuses the DQN implementation, real game ticks,
+costs and action mask. It changes the task, not the live AI Lab.
+
+```sh
+node benchmarks/dqn-first-training.mjs "$tf_dir" 140
+node benchmarks/dqn-first-training.mjs "$tf_dir" 280
+```
+
+Each episode ends on the first successful model start or after 180
+simulated seconds. Reward is +5 at success and −0.05 per other decision.
+The next state is recorded after advancing the game by two one-second
+ticks, so earned resources are visible in the training transition.
+The experiment rescales opening resources, time and building counts for
+this short horizon and uses a smaller DQN (24/16), batch size 32,
+minimum replay size 128, gamma 0.98, and training every eight decisions.
+Training starts rotate through 10, 12 and 16 Data; there is no scripted
+purchase order. Both DQN variants use epsilon 0 at evaluation: the
+trained weights are paired with the exact original weights. Evaluation
+uses 10, 14 and 18 starting Data, one run per trained seed and
+30 uniform-random runs per scenario. The two higher test budgets were
+not used for training. A JSON null denotes a timeout, not a time of zero.
+
+### Sample results
+
+Node 24, TensorFlow.js CPU, game state from `44fa1b6`. Times below
+are medians in simulated seconds among completed runs.
+
+| Policy | 10 Data | 14 Data | 18 Data |
+| --- | ---: | ---: | ---: |
+| Trained, 140 episodes | 40 (4/5) | 36 (4/5) | 32 (4/5) |
+| Trained, 280 episodes | 48 (5/5) | 44 (5/5) | 40 (5/5) |
+| Paired untrained | 86 (3/5) | 93 (4/5) | 86 (4/5) |
+| Uniform random | 66 (30/30) | 61 (30/30) | 64 (30/30) |
+
+The 280-episode runs recorded 1,099–1,363 updates. The higher budget was
+evaluated after the first experiment showed one failed seed, so consider
+this a follow-up on the same seeds, not an independent replication.
+The measured advantage is speed to the first model, not higher completion
+than random, a strategy for deployment, or a claim about browser performance.
