@@ -14,15 +14,9 @@
  *   init() is called BEFORE the first renderAll(), so model cards don't exist yet.
  *   We defer start() with two nested rAFs to guarantee we run after the first paint.
  *
- * Verified selectors (from index.html + ui-render.js, Feb 2026):
- *   Resources panel  → #stats-display
- *   First model card → #model-digitrecognition
- *   Train button     → #btn-model-digitrecognition
- *   Model points     → #stat-research
- *   Research tab btn → button.tab-btn[data-tab="research"]
- *   Upgrades tab btn → button.tab-btn[data-tab="deployment"]
  */
 
+import { switchTab } from './ui-tabs.js';
 import { safeGetItem, safeSetItem, safeRemoveItem } from '../utils/storage.js';
 
 class TutorialSystem {
@@ -52,21 +46,27 @@ class TutorialSystem {
                 id: 'resources',
                 title: 'Your Resources',
                 content: 'These are your core resources: Data, Compute, Accuracy, and Research. You\'ll need them to train models and unlock research.',
-                target: '#stats-display',
+                target: '.stats-display',
                 position: 'bottom',
                 action: null
             },
             {
+                id: 'first-building',
+                title: 'Build a Data Collector',
+                content: 'Use your starting Data to build a Data Collector. It generates Data automatically.',
+                target: '#btn-building-datacollector',
+                tab: 'infrastructure',
+                position: 'above',
+                action: { type: 'click', selector: '#btn-building-datacollector', count: 1 }
+            },
+            {
                 id: 'first-model',
                 title: 'Train Your First Model',
-                content: 'Click the Train button on the Digit Recognition card to start training. Each run costs resources but earns Research points.',
+                content: 'Digit Recognition needs 40 Data and 0.4 Compute. Once you have more Data, build a CPU Core in Infrastructure to generate Compute. You can continue the tutorial while you gather resources.',
                 target: '#model-digitrecognition',
-                position: 'right',
-                action: {
-                    type: 'click',
-                    selector: '#btn-model-digitrecognition',
-                    count: 1
-                }
+                tab: 'training',
+                position: 'above',
+                action: null
             },
             {
                 id: 'model-points',
@@ -214,7 +214,11 @@ class TutorialSystem {
 
         this.currentStep = stepIndex;
         this.actionProgress = 0;
-        const step = this.steps[stepIndex];
+        let step = this.steps[stepIndex];
+        if (step.id === 'first-building' && this.game.buildings.datacollector.count > 0) {
+            step = { ...step, action: null, content: 'Your Data Collector generates Data automatically.' };
+        }
+        if (step.tab) switchTab(step.tab);
 
         const progress = `${stepIndex + 1} / ${this.steps.length}`;
         const isLast = stepIndex === this.steps.length - 1;
@@ -233,6 +237,7 @@ class TutorialSystem {
         `;
 
         if (step.target) {
+            document.querySelector(step.target)?.scrollIntoView({ block: 'center', inline: 'nearest' });
             this._highlightTarget(step.target, (rect) => {
                 this._positionTooltip(step, rect);
             });
@@ -385,7 +390,7 @@ class TutorialSystem {
             return;
         }
 
-        const tooltipW = 320;
+        const tooltipW = this.tooltipContainer.offsetWidth;
         const tooltipH = this.tooltipContainer.offsetHeight || 220;
         const margin   = 14;
         const edge     = 8;
@@ -440,7 +445,7 @@ class TutorialSystem {
         }
 
         Object.assign(this.tooltipContainer.style, {
-            top:  `${top}px`,
+            top:  `${clampY(top)}px`,
             left: `${left}px`,
             transform: ''
         });

@@ -106,7 +106,7 @@ async function init() {
         
         // Initialize UI
         console.log('🎨 Initializing UI...');
-        initializeUI(window.game);
+        initializeUI(window.game, saveGame);
         
         // Initialize systems
         console.log('🎓 Initializing systems...');
