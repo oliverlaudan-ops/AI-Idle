@@ -24,3 +24,36 @@ Node 24, TensorFlow.js CPU backend, game state from main at 9cdd27d:
 - DQN run 3: first deployment at 5,224 s; 0.5 tokens/hour.
 
 Each DQN run took 3,600 decisions and recorded 52 training updates. This shows an advantage over this particular capped heuristic, not over stronger scripted strategies or human play.
+
+## Does training improve the policy?
+
+Run this experiment with the same temporary TensorFlow.js installation:
+
+```sh
+node benchmarks/dqn-learning.mjs "$tf_dir"
+```
+
+For each of five seeded runs, train the default DQN for two simulated hours, then compare three policies on fresh games for another two simulated hours each:
+
+- **Trained:** final weights, greedy action selection (epsilon = 0), no further updates.
+- **Untrained:** the exact weights captured before training in that run, also greedy and without updates.
+- **Random:** uniform selection among the same valid actions.
+
+All policies use the same tick size, decision cadence and game rules. Each evaluation window has the same length and its own RNG seed, separate from training. The starting scenario itself is identical, not an unseen scenario. Seeds control `Math.random`; bitwise reproducibility across TensorFlow.js backends or versions is not assumed. The online training outcome is reported separately from the frozen evaluation.
+
+### Sample results
+
+Node 24, TensorFlow.js CPU backend, game state from main at 4d9aa60.
+Times are seconds to first deployment; a dash means none within 7,200 s.
+
+| Seed | Online training | Trained (frozen) | Untrained (frozen) | Random |
+| ---: | ---: | ---: | ---: | ---: |
+| 101 | 5,978 | — | — | 5,158 |
+| 202 | 5,186 | — | — | 4,818 |
+| 303 | 5,650 | — | — | 4,764 |
+| 404 | 5,372 | — | — | 5,246 |
+| 505 | 4,770 | — | — | 5,712 |
+
+The online and random runs each earned 0.5 tokens per simulated hour in every run, despite differing deployment counts. Both frozen variants earned zero tokens, recorded zero deployments and ended with zero lifetime Accuracy across all five runs. Each online run recorded 52 training updates.
+
+This does not demonstrate a useful greedy policy after this training budget. It does not show that longer training cannot work. The next diagnostic is to inspect action choices and rewards in the opening minutes, in particular whether the policy starts Data and Compute production and saves enough to start the first model. A deployment by itself is not necessarily a token payout.
