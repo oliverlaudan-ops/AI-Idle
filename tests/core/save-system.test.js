@@ -75,15 +75,33 @@ describe('save and import safety', () => {
     expect(operation === 'load' ? loadGame(state) : importSave(state, encode(data))).toBe(false);
     expect(snapshot(state)).toBe(before);
   });
-  it('keeps new achievements and migrates legacy prestige on load', () => {
+  it('restores legacy prestige, achievements and defaults identically through load and import', () => {
     const data = JSON.parse(JSON.stringify(saveGame(state)));
     delete data.deployment;
+    delete data.legacySettings;
+    delete data.stats.manualClicks;
+    delete data.stats.lastPlaytimeUpdate;
     data.prestige = { tokens: 7, lifetimeTokens: 9, deployments: 2 };
-    data.achievements = {};
+    data.settings = { legacyMarker: true };
+    const [existingId, newId] = Object.keys(state.achievements);
+    data.achievements = { [existingId]: { unlocked: true, unlockedAt: 123 } };
     localStorage.setItem('ai_idle_save', JSON.stringify(data));
-    const ids = Object.keys(state.achievements);
-    expect(loadGame(state)).toBe(true);
-    expect(Object.keys(state.achievements)).toEqual(ids);
-    expect(state.deployment).toMatchObject({ tokens: 7, lifetimeTokens: 9, deployments: 2, selectedStrategy: 'standard', portfolio: { history: [] } });
+    const imported = new GameState();
+    imported.lastSaveTime = data.timestamp + 500;
+    vi.spyOn(Date, 'now').mockReturnValue(data.timestamp + 1000);
+
+    expect(state.load()).toBe(true);
+    expect(imported.import(encode(data))).toBe(true);
+    for (const restored of [state, imported]) {
+      expect(restored.achievements[existingId]).toMatchObject({ unlocked: true, unlockedAt: 123 });
+      expect(restored.achievements[newId]).toBeDefined();
+      expect(restored.deployment).toMatchObject({ tokens: 7, lifetimeTokens: 9, deployments: 2, selectedStrategy: 'standard', portfolio: { history: [] } });
+      expect(restored.legacySettings).toEqual({ legacyMarker: true });
+      expect(restored.stats).toMatchObject({ manualClicks: 0, lastPlaytimeUpdate: data.timestamp + 1000 });
+    }
+    expect(imported.achievements).toEqual(state.achievements);
+    expect(imported.deployment).toEqual(state.deployment);
+    expect(state.lastSaveTime).toBe(data.timestamp);
+    expect(imported.lastSaveTime).toBe(data.timestamp + 500);
   });
 });
