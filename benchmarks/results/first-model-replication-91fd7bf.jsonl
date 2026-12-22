@@ -1,0 +1,6 @@
+{"trainingEpisodes":280,"evaluationData":[10,14,18],"random":[[52,70,94,66,54,46,72,68,60,80,62,70,64,64,70,72,68,60,66,120,62,76,58,78,44,78,62,78,58,56],[66,94,60,52,86,66,104,50,42,72,58,58,64,54,84,74,56,46,58,58,60,74,78,70,50,60,64,44,70,62],[58,62,46,40,48,80,50,58,58,52,60,62,74,54,58,40,62,62,48,72,46,72,54,76,60,42,72,54,60,58]],"seeds":[617,829,1031,1429,1907],"scripted":[66,62,58]}
+{"seed":617,"updates":1317,"trained":[48,44,40],"untrained":[null,null,null]}
+{"seed":829,"updates":1108,"trained":[42,38,34],"untrained":[null,null,null]}
+{"seed":1031,"updates":1096,"trained":[56,44,52],"untrained":[null,null,null]}
+{"seed":1429,"updates":1090,"trained":[null,null,null],"untrained":[null,null,null]}
+{"seed":1907,"updates":1104,"trained":[50,46,42],"untrained":[72,68,64]}
