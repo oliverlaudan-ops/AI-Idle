@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.1.0] - 2026-12-22
+
+- **Added:** Eight ML models, nine cloud-provider buildings, and educational tooltips for models and research.
+- **Fixed:** New-player tutorial, elapsed-time tracking in throttled tabs, offline progress, and migration of legacy saves and imported backups.
+- **AI Lab:** Consent before the optional TensorFlow.js download; corrected action availability, state encoding, and training targets. Prior weights remain stored separately and are not loaded by the current encoder; regular game saves are unaffected.
+- **Verification:** Chromium smoke tests and a separate first-model benchmark with independent seeds. No experimental policy was added to the live autopilot.
+
+[Release notes](https://github.com/oliverlaudan-ops/AI-Idle/releases/tag/v1.1.0) · [Diff from v1.0.0](https://github.com/oliverlaudan-ops/AI-Idle/compare/v1.0.0...v1.1.0)
+
+
 ## [0.7.1] - 2026-03-12
 
 ### ✅ Stability & Performance Improvements
