@@ -59,6 +59,76 @@ function commitRestore(target, staged) {
     Object.assign(target, staged);
 }
 
+// Normalize and restore both storage and portable saves before touching live state.
+function restoreSave(target, saveData, { restoreSaveTime = false } = {}) {
+    const gameState = stageRestore(target, saveData);
+    if (saveData.version && saveData.version !== SAVE_VERSION) {
+        console.warn(`Loading save from version ${saveData.version}, current version is ${SAVE_VERSION}`);
+    }
+
+    gameState.resources = saveData.resources;
+    gameState.buildings = saveData.buildings;
+    gameState.models    = saveData.models;
+    gameState.research  = saveData.research;
+    // Merge achievements: keep new ones from game code, preserve unlocked status from save
+    const savedAchievements = saveData.achievements || {};
+    const newAchievements = gameState.achievements;
+    for (const [id, achievement] of Object.entries(newAchievements)) {
+        if (savedAchievements[id]) {
+            achievement.unlocked = savedAchievements[id].unlocked;
+            achievement.unlockedAt = savedAchievements[id].unlockedAt;
+        }
+    }
+    gameState.achievements = newAchievements;
+
+    // ── Deployment migration chain ──────────────────────────────────────
+    if (saveData.deployment) {
+        // v0.5 or later: deployment object exists — migrate to v0.6 shape
+        gameState.deployment = migrateDeployment(saveData.deployment);
+    } else if (saveData.prestige) {
+        // pre-v0.5: prestige → deployment rename
+        const dep = initializeDeployment();
+        dep.tokens          = saveData.prestige.tokens          || 0;
+        dep.lifetimeTokens  = saveData.prestige.lifetimeTokens  || 0;
+        dep.deployments     = saveData.prestige.deployments      || 0;
+        gameState.deployment = migrateDeployment(dep);
+        console.log('✅ Migrated prestige data to deployment system (v0.6)');
+    } else {
+        gameState.deployment = migrateDeployment(initializeDeployment());
+    }
+    // ───────────────────────────────────────────────────────────────────
+
+    gameState.currentTraining  = saveData.currentTraining;
+    gameState.trainingProgress = saveData.trainingProgress;
+    gameState.training         = saveData.training || null;
+    gameState.stats            = saveData.stats;
+    gameState.legacySettings   = saveData.legacySettings || saveData.settings || gameState.legacySettings;
+
+    if (saveData.achievementBonuses) {
+        gameState.achievementBonuses = {
+            ...gameState.achievementBonuses,
+            ...saveData.achievementBonuses
+        };
+    }
+
+    if (saveData.comboSystem)    gameState.comboSystem.load(saveData.comboSystem);
+    if (saveData.trainingQueue)  gameState.trainingQueue.load(saveData.trainingQueue);
+    if (saveData.bulkPurchase)   gameState.bulkPurchase.load(saveData.bulkPurchase);
+
+    if (!gameState.stats.lastPlaytimeUpdate) {
+        gameState.stats.lastPlaytimeUpdate = Date.now();
+    }
+    if (gameState.stats.manualClicks === undefined) {
+        gameState.stats.manualClicks = 0;
+    }
+
+    gameState.timeSinceAchievementCheck = 0;
+    // Only startup loading restores the timestamp used to calculate offline time.
+    if (restoreSaveTime) gameState.lastSaveTime = saveData.timestamp || Date.now();
+
+    commitRestore(target, gameState);
+}
+
 /**
  * Save game state.
  * NOTE: `multipliers` is intentionally NOT persisted — it is a derived value
@@ -111,76 +181,7 @@ export function loadGame(gameState) {
     }
 
     try {
-        const target = gameState;
-        gameState = stageRestore(target, saveData);
-        if (saveData.version && saveData.version !== SAVE_VERSION) {
-            console.warn(`Loading save from version ${saveData.version}, current version is ${SAVE_VERSION}`);
-        }
-
-        gameState.resources = saveData.resources;
-        gameState.buildings = saveData.buildings;
-        gameState.models    = saveData.models;
-        gameState.research  = saveData.research;
-        // Merge achievements: keep new ones from game code, preserve unlocked status from save
-        const savedAchievements = saveData.achievements || {};
-        const newAchievements = gameState.achievements;
-        for (const [id, achievement] of Object.entries(newAchievements)) {
-            if (savedAchievements[id]) {
-                achievement.unlocked = savedAchievements[id].unlocked;
-                achievement.unlockedAt = savedAchievements[id].unlockedAt;
-            }
-        }
-        gameState.achievements = newAchievements;
-
-        // ── Deployment migration chain ──────────────────────────────────────
-        if (saveData.deployment) {
-            // v0.5 or later: deployment object exists — migrate to v0.6 shape
-            gameState.deployment = migrateDeployment(saveData.deployment);
-        } else if (saveData.prestige) {
-            // pre-v0.5: prestige → deployment rename
-            const dep = initializeDeployment();
-            dep.tokens          = saveData.prestige.tokens          || 0;
-            dep.lifetimeTokens  = saveData.prestige.lifetimeTokens  || 0;
-            dep.deployments     = saveData.prestige.deployments      || 0;
-            gameState.deployment = migrateDeployment(dep);
-            console.log('✅ Migrated prestige data to deployment system (v0.6)');
-        } else {
-            gameState.deployment = migrateDeployment(initializeDeployment());
-        }
-        // ───────────────────────────────────────────────────────────────────
-
-        gameState.currentTraining  = saveData.currentTraining;
-        gameState.trainingProgress = saveData.trainingProgress;
-        gameState.training         = saveData.training || null;
-        gameState.stats            = saveData.stats;
-        gameState.legacySettings   = saveData.legacySettings || saveData.settings || gameState.legacySettings;
-
-        if (saveData.achievementBonuses) {
-            gameState.achievementBonuses = {
-                ...gameState.achievementBonuses,
-                ...saveData.achievementBonuses
-            };
-        }
-
-        if (saveData.comboSystem)    gameState.comboSystem.load(saveData.comboSystem);
-        if (saveData.trainingQueue)  gameState.trainingQueue.load(saveData.trainingQueue);
-        if (saveData.bulkPurchase)   gameState.bulkPurchase.load(saveData.bulkPurchase);
-
-        if (!gameState.stats.lastPlaytimeUpdate) {
-            gameState.stats.lastPlaytimeUpdate = Date.now();
-        }
-        if (gameState.stats.manualClicks === undefined) {
-            gameState.stats.manualClicks = 0;
-        }
-
-        gameState.timeSinceAchievementCheck = 0;
-        gameState.lastSaveTime = saveData.timestamp || Date.now();
-
-        // recalculateProduction() is intentionally NOT called here.
-        // GameState.load() invalidates _cachedResearchMultipliers and then
-        // calls recalculateProduction() itself, so one clean pass is enough.
-
-        commitRestore(target, gameState);
+        restoreSave(gameState, saveData, { restoreSaveTime: true });
         return true;
     } catch (e) {
         console.error('❌ Failed to load save:', e);
@@ -215,31 +216,7 @@ export function importSave(gameState, saveString) {
             return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
         }).join(''));
 
-        const saveData = JSON.parse(jsonString);
-        const target = gameState;
-        gameState = stageRestore(target, saveData);
-
-        gameState.resources        = saveData.resources;
-        gameState.buildings        = saveData.buildings;
-        gameState.models           = saveData.models;
-        gameState.research         = saveData.research;
-        gameState.achievements     = saveData.achievements;
-        gameState.deployment       = migrateDeployment(saveData.deployment || initializeDeployment());
-        gameState.currentTraining  = saveData.currentTraining;
-        gameState.trainingProgress = saveData.trainingProgress;
-        gameState.training         = saveData.training || null;
-        gameState.stats            = saveData.stats;
-        gameState.achievementBonuses = saveData.achievementBonuses || gameState.achievementBonuses;
-
-        if (saveData.comboSystem)   gameState.comboSystem.load(saveData.comboSystem);
-        if (saveData.trainingQueue) gameState.trainingQueue.load(saveData.trainingQueue);
-        if (saveData.bulkPurchase)  gameState.bulkPurchase.load(saveData.bulkPurchase);
-
-        // recalculateProduction() is intentionally NOT called here.
-        // GameState.import() invalidates _cachedResearchMultipliers and then
-        // calls recalculateProduction() itself.
-
-        commitRestore(target, gameState);
+        restoreSave(gameState, JSON.parse(jsonString));
         return true;
     } catch (e) {
         console.error('❌ Failed to import save:', e);
