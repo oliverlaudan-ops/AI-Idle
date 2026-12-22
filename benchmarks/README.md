@@ -195,3 +195,38 @@ evaluated after the first experiment showed one failed seed, so consider
 this a follow-up on the same seeds, not an independent replication.
 The measured advantage is speed to the first model, not higher completion
 than random, a strategy for deployment, or a claim about browser performance.
+
+### Independent-seed replication
+
+Run with the same TensorFlow.js installation:
+
+```sh
+node benchmarks/dqn-first-training.mjs "$tf_dir" 280 --replication
+```
+
+The replication kept the original 280 episodes per seed, 180-second
+evaluation limit, and three evaluation budgets. It fixed five new training
+seeds before the run (617, 829, 1031, 1429, 1907) and used fresh random-control
+seeds. The deterministic reference buys one Data Collector, then one CPU
+Core, then starts Digit Recognition, waiting until each action is available
+under the same mask and decision cadence. This is a simple scripted opening,
+not an optimized strategy.
+
+Observed on Node 24.24.0, TensorFlow.js 4.17.0 CPU, game state from
+`91fd7bf`. [Raw runs](results/first-model-replication-91fd7bf.jsonl).
+Times are median simulated seconds among successes only; counts are
+successes / attempts within 180 seconds.
+
+| Policy | 10 Data | 14 Data | 18 Data |
+| --- | ---: | ---: | ---: |
+| Trained, 280 episodes | 49 (4/5) | 44 (4/5) | 41 (4/5) |
+| Paired untrained | 72 (1/5) | 68 (1/5) | 64 (1/5) |
+| Uniform random | 66 (30/30) | 61 (30/30) | 58 (30/30) |
+| Scripted opening | 66 (1/1) | 62 (1/1) | 58 (1/1) |
+
+All five training runs recorded updates (1,090–1,317). The four successful
+trained policies beat the script at each budget; seed 1429 timed out at
+all three. The same policies are reused across budgets, so those failures
+are not independent. The result supports faster successful openings, not
+higher reliability than random or the script in these scenarios, nor a
+learned deployment advantage. The live AI Lab is unchanged.

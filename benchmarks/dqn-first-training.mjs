@@ -21,7 +21,9 @@ const trainingEpisodes = Number(process.argv[3] ?? 140);
 if (!Number.isSafeInteger(trainingEpisodes) || trainingEpisodes < 1) {
     throw new Error('Episode budget must be a positive integer.');
 }
-const seeds = [101, 202, 303, 404, 505];
+const replication = process.argv[4] === '--replication';
+if (process.argv[4] && !replication) throw new Error('Expected --replication.');
+const seeds = replication ? [617, 829, 1031, 1429, 1907] : [101, 202, 303, 404, 505];
 const evaluationData = [10, 14, 18];
 const randomRuns = 30;
 
@@ -98,12 +100,26 @@ const random = [];
 for (const data of evaluationData) {
     const results = [];
     for (let i = 0; i < randomRuns; i++) {
-        const pick = seededRandom(8000 + i * 31 + data);
+        const pick = seededRandom((replication ? 18000 : 8000) + i * 31 + data);
         results.push(await episode(data, (_, valid) => valid[Math.floor(pick() * valid.length)]));
     }
     random.push(results);
 }
-console.log(JSON.stringify({ trainingEpisodes, evaluationData, random }));
+const scripted = [];
+if (replication) {
+    for (const data of evaluationData) {
+        let next = 0;
+        const opening = [1, 2, 10]; // Data Collector, CPU Core, Digit Recognition
+        scripted.push(await episode(data, (_, valid) => {
+            if (valid.includes(opening[next])) return opening[next++];
+            return 0; // Wait for the next action to become affordable.
+        }));
+    }
+}
+console.log(JSON.stringify({
+    trainingEpisodes, evaluationData, random,
+    ...(replication ? { seeds, scripted } : {})
+}));
 
 for (const seed of seeds) {
     const originalRandom = Math.random;
