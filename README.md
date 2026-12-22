@@ -8,7 +8,7 @@ Trainiere neuronale Netzwerke, optimiere Algorithmen und skaliere deine KI-Infra
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![GitHub Release](https://img.shields.io/github/v/release/oliverlaudan-ops/AI-Idle)](https://github.com/oliverlaudan-ops/AI-Idle/releases/latest)
 
-Das letzte veröffentlichte Release ist [v1.0.0](https://github.com/oliverlaudan-ops/AI-Idle/releases/tag/v1.0.0). Diese README beschreibt den aktuellen Stand auf `main`, der Änderungen nach dem Release enthalten kann. Die npm-Paketversion ist davon getrennt und dient nicht als Referenz für das GitHub-Release.
+Das aktuelle Release findest du unter [GitHub Releases](https://github.com/oliverlaudan-ops/AI-Idle/releases/latest). Diese README beschreibt den aktuellen Stand auf `main`, der Änderungen nach dem Release enthalten kann. Die npm-Paketversion ist davon getrennt und dient nicht als Referenz für das GitHub-Release.
 
 ## 🎮 Features
 
@@ -269,10 +269,10 @@ Extraktion aus 850+ Zeilen monolithischem `game-state.js`:
 - [ ] State Management verbessern
 - [ ] Mobile Responsiveness
 
-### 🔵 v1.0.0 - Polish & Release
-- [ ] Animationen & VFX
-- [ ] Sound System
-- [ ] Full Documentation
+### ✅ v1.1.0 – Mehr Spielinhalte und robustere Spielstände
+- Acht weitere ML-Modelle, neun Cloud-Gebäude und Lern-Tooltips
+- Verbesserter Spieleinstieg, robusterer Spielstand-Import und korrigierter Offline-Fortschritt
+- [Release Notes](https://github.com/oliverlaudan-ops/AI-Idle/releases/tag/v1.1.0) · [Aktuelle Roadmap](ROADMAP.md)
 
 ## 🤝 Contributing
 
